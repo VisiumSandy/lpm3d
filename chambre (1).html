@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chambre — le petit magasin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Outfit:wght@200;300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --lime:#a8c83e;
+  --lime-dim:rgba(168,200,62,0.12);
+  --dark:#0a0a0a;
+  --dark2:#111;
+  --white:#f4f0e8;
+  --grey:rgba(244,240,232,0.45);
+  --serif:'Cormorant Garamond',serif;
+  --sans:'Outfit',sans-serif;
+}
+html{scroll-behavior:auto}
+body{background:var(--dark);color:var(--white);font-family:var(--sans);overflow-x:hidden;cursor:none}
+
+/* ── Custom cursor ── */
+#cur{position:fixed;width:12px;height:12px;background:var(--lime);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:transform .1s,width .3s,height .3s,opacity .3s;mix-blend-mode:difference}
+#cur2{position:fixed;width:36px;height:36px;border:1px solid rgba(168,200,62,.5);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:transform .25s ease,width .3s,height .3s}
+
+/* ── Loader ── */
+#loader{position:fixed;inset:0;background:var(--dark);z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2rem;transition:opacity .8s,visibility .8s}
+#loader.out{opacity:0;visibility:hidden}
+.loader-logo{font-family:var(--serif);font-size:2.5rem;font-style:italic;color:var(--lime);letter-spacing:.05em}
+.loader-bar-wrap{width:220px;height:1px;background:rgba(168,200,62,.15)}
+.loader-bar{height:100%;width:0;background:var(--lime);transition:width .05s linear}
+.loader-pct{font-size:.75rem;letter-spacing:.3em;color:var(--grey);text-transform:uppercase}
+
+/* ── Nav ── */
+nav{position:fixed;top:0;left:0;right:0;padding:1.6rem 5%;display:flex;justify-content:space-between;align-items:center;z-index:500;pointer-events:none;mix-blend-mode:normal}
+nav::after{content:'';position:absolute;inset:0;background:linear-gradient(to bottom,rgba(10,10,10,.7) 0%,transparent 100%);pointer-events:none;z-index:-1}
+.nav-logo{font-family:var(--serif);font-size:1.9rem;font-style:italic;color:var(--lime);text-decoration:none;pointer-events:auto;letter-spacing:.02em}
+.nav-right{display:flex;align-items:center;gap:2.5rem;pointer-events:auto}
+.nav-right a{color:rgba(244,240,232,.55);text-decoration:none;font-size:.78rem;letter-spacing:.18em;text-transform:uppercase;font-weight:300;transition:color .3s}
+.nav-right a:hover{color:var(--lime)}
+.nav-tag{border:1px solid rgba(168,200,62,.3);color:var(--lime);font-size:.7rem;letter-spacing:.15em;text-transform:uppercase;padding:.3rem .9rem;border-radius:2px;font-weight:400}
+
+/* ── Scroll container ── */
+#scroll-container{height:1200vh;position:relative}
+#scene-wrapper{position:sticky;top:0;height:100vh;width:100%;overflow:hidden}
+canvas{display:block;position:absolute;inset:0;width:100%!important;height:100%!important}
+
+/* ── Vignette overlay ── */
+#vignette{position:fixed;inset:0;pointer-events:none;z-index:10;background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.65) 100%)}
+
+/* ── Text overlay ── */
+#text-overlay{position:fixed;inset:0;pointer-events:none;z-index:50}
+.stext{position:absolute;opacity:0;transition:opacity 1s cubic-bezier(.4,0,.2,1),transform 1s cubic-bezier(.4,0,.2,1);will-change:opacity,transform}
+.stext.in{opacity:1}
+
+/* Layout variants */
+.stext.left  {left:6%;bottom:14%;max-width:420px;transform:translateY(24px)}
+.stext.right {right:6%;top:22%;max-width:420px;transform:translateY(24px);text-align:right}
+.stext.center{left:50%;top:50%;max-width:520px;transform:translate(-50%,-40%);text-align:center}
+.stext.lower {left:6%;top:58%;max-width:380px;transform:translateY(24px)}
+.stext.lower-r{right:6%;bottom:18%;max-width:380px;transform:translateY(24px);text-align:right}
+
+.stext.in.left  {transform:translateY(0)}
+.stext.in.right {transform:translateY(0)}
+.stext.in.lower {transform:translateY(0)}
+.stext.in.lower-r{transform:translateY(0)}
+.stext.in.center{transform:translate(-50%,-50%)}
+
+.stext-chip{display:inline-block;border:1px solid var(--lime);color:var(--lime);font-size:.65rem;letter-spacing:.22em;text-transform:uppercase;padding:.28rem .75rem;border-radius:2px;margin-bottom:1rem;font-family:var(--sans);font-weight:400}
+.stext h2{font-family:var(--serif);font-size:clamp(2.2rem,4.5vw,4rem);font-weight:300;line-height:1.08;margin-bottom:.9rem;color:var(--white)}
+.stext h2 em{color:var(--lime);font-style:italic}
+.stext p{font-size:.9rem;line-height:1.85;color:rgba(244,240,232,.6);font-weight:300;max-width:360px}
+.stext.right p,.stext.lower-r p{margin-left:auto}
+.stext.center p{margin:0 auto}
+
+/* Detail list */
+.stext-list{list-style:none;margin-top:1rem;display:flex;flex-direction:column;gap:.4rem}
+.stext-list li{font-size:.78rem;color:rgba(244,240,232,.45);letter-spacing:.05em;padding-left:1.1rem;position:relative}
+.stext-list li::before{content:'—';position:absolute;left:0;color:var(--lime)}
+
+/* Product tag */
+.prod-tag{display:inline-flex;align-items:center;gap:.5rem;margin-top:1.2rem;border:1px solid rgba(168,200,62,.2);border-radius:30px;padding:.35rem .9rem;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:rgba(168,200,62,.7)}
+.prod-tag::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--lime)}
+
+/* ── Progress sidebar ── */
+#progress{position:fixed;right:3.5%;top:50%;transform:translateY(-50%);z-index:100;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:0}
+.prog-item{display:flex;align-items:center;gap:.7rem;flex-direction:row-reverse;padding:.2rem 0}
+.prog-dot{width:5px;height:5px;border-radius:50%;border:1px solid rgba(168,200,62,.3);transition:all .5s cubic-bezier(.4,0,.2,1);flex-shrink:0}
+.prog-dot.act{background:var(--lime);border-color:var(--lime);box-shadow:0 0 10px rgba(168,200,62,.6);width:7px;height:7px}
+.prog-label{font-size:.6rem;letter-spacing:.15em;text-transform:uppercase;color:rgba(168,200,62,0);transition:color .5s;font-weight:300;white-space:nowrap}
+.prog-item.act .prog-label{color:rgba(168,200,62,.6)}
+.prog-connector{width:1px;height:22px;background:rgba(168,200,62,.12);margin:0 auto}
+.prog-connector.act{background:linear-gradient(to bottom,var(--lime),rgba(168,200,62,.1))}
+
+/* ── Scroll hint ── */
+#shint{position:fixed;bottom:6%;left:50%;transform:translateX(-50%);z-index:100;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:.7rem;transition:opacity .8s}
+#shint span{font-size:.65rem;letter-spacing:.3em;text-transform:uppercase;color:rgba(244,240,232,.35)}
+.shint-line{width:1px;height:44px;background:linear-gradient(to bottom,var(--lime),transparent);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.25;transform:scaleY(.6) translateY(-8px)}50%{opacity:1;transform:scaleY(1) translateY(0)}}
+
+/* ── Step counter ── */
+#step-counter{position:fixed;left:5%;bottom:6%;z-index:100;pointer-events:none;font-family:var(--serif);font-style:italic}
+#step-num{font-size:3rem;color:var(--lime);line-height:1;font-weight:300}
+#step-total{font-size:.9rem;color:rgba(244,240,232,.25);display:block;margin-top:.1rem;font-family:var(--sans);font-style:normal;font-size:.65rem;letter-spacing:.15em}
+
+/* ── CTA ── */
+#cta{padding:12rem 5% 10rem;background:var(--dark2);position:relative;overflow:hidden;border-top:1px solid rgba(168,200,62,.08)}
+#cta::before{content:'';position:absolute;top:-300px;left:50%;transform:translateX(-50%);width:700px;height:700px;background:radial-gradient(circle,rgba(168,200,62,.05) 0%,transparent 65%);pointer-events:none}
+.cta-inner{max-width:900px;margin:0 auto;text-align:center}
+.cta-eyebrow{font-size:.72rem;letter-spacing:.28em;text-transform:uppercase;color:var(--lime);margin-bottom:2rem;font-weight:300}
+.cta-inner h2{font-family:var(--serif);font-size:clamp(3.5rem,7vw,6.5rem);font-weight:300;font-style:italic;line-height:1.05;margin-bottom:2rem}
+.cta-inner h2 em{color:var(--lime)}
+.cta-inner p{font-size:1rem;color:rgba(244,240,232,.5);max-width:480px;margin:0 auto 3.5rem;line-height:1.9;font-weight:300}
+.btns{display:flex;gap:1.2rem;justify-content:center;flex-wrap:wrap}
+.btn-p{padding:.95rem 2.4rem;background:var(--lime);color:#0a0a0a;font-family:var(--sans);font-size:.78rem;font-weight:500;letter-spacing:.16em;text-transform:uppercase;border:none;border-radius:2px;cursor:pointer;text-decoration:none;transition:all .3s;pointer-events:auto}
+.btn-p:hover{background:#bedd50;transform:translateY(-2px);box-shadow:0 8px 24px rgba(168,200,62,.25)}
+.btn-o{padding:.95rem 2.4rem;border:1px solid rgba(244,240,232,.2);color:rgba(244,240,232,.7);font-family:var(--sans);font-size:.78rem;font-weight:300;letter-spacing:.16em;text-transform:uppercase;border-radius:2px;text-decoration:none;transition:all .3s;pointer-events:auto}
+.btn-o:hover{border-color:var(--lime);color:var(--lime)}
+
+/* ── Footer ── */
+footer{padding:2.5rem 5%;background:#070707;border-top:1px solid rgba(168,200,62,.06);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem}
+footer .fl{font-family:var(--serif);font-size:1.5rem;font-style:italic;color:var(--lime)}
+footer span{color:rgba(244,240,232,.25);font-size:.75rem;letter-spacing:.08em}
+
+@media(max-width:768px){
+  .nav-right{display:none}
+  #progress{display:none}
+  .stext{max-width:85vw!important}
+  .stext.right{right:auto;left:5%;text-align:left}
+  .stext.right p{margin-left:0}
+  .stext.center{left:5%;transform:translateY(24px);text-align:left}
+  .stext.in.center{transform:none}
+  .stext.lower-r{right:auto;left:5%;text-align:left}
+  #step-counter{display:none}
+  body{cursor:auto}
+  #cur,#cur2{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- Cursor -->
+<div id="cur"></div>
+<div id="cur2"></div>
+
+<!-- Loader -->
+<div id="loader">
+  <div class="loader-logo">le petit magasin</div>
+  <div class="loader-bar-wrap"><div class="loader-bar" id="lbar"></div></div>
+  <div class="loader-pct" id="lpct">0%</div>
+</div>
+
+<!-- Nav -->
+<nav>
+  <a href="index.html" class="nav-logo">le petit magasin</a>
+  <div class="nav-right">
+    <a href="salon.html">Salon</a>
+    <a href="salle-a-manger.html">Salle à manger</a>
+    <a href="bureau.html">Bureau</a>
+    <a href="index.html#devis" class="nav-tag">Devis gratuit</a>
+  </div>
+</nav>
+
+<!-- Vignette -->
+<div id="vignette"></div>
+
+<!-- Progress sidebar -->
+<div id="progress">
+  <div class="prog-item act" data-i="0"><div class="prog-dot act"></div><div class="prog-label">Entrée</div></div>
+  <div class="prog-connector act"></div>
+  <div class="prog-item" data-i="1"><div class="prog-dot"></div><div class="prog-label">Le lit</div></div>
+  <div class="prog-connector"></div>
+  <div class="prog-item" data-i="2"><div class="prog-dot"></div><div class="prog-label">Tête de lit</div></div>
+  <div class="prog-connector"></div>
+  <div class="prog-item" data-i="3"><div class="prog-dot"></div><div class="prog-label">Chevet</div></div>
+  <div class="prog-connector"></div>
+  <div class="prog-item" data-i="4"><div class="prog-dot"></div><div class="prog-label">Dressing</div></div>
+  <div class="prog-connector"></div>
+  <div class="prog-item" data-i="5"><div class="prog-dot"></div><div class="prog-label">Salon</div></div>
+  <div class="prog-connector"></div>
+  <div class="prog-item" data-i="6"><div class="prog-dot"></div><div class="prog-label">Lumières</div></div>
+  <div class="prog-connector"></div>
+  <div class="prog-item" data-i="7"><div class="prog-dot"></div><div class="prog-label">Vue</div></div>
+</div>
+
+<!-- Scroll hint -->
+<div id="shint"><span>Explorez</span><div class="shint-line"></div></div>
+
+<!-- Step counter -->
+<div id="step-counter">
+  <div id="step-num">01</div>
+  <span id="step-total">— 08</span>
+</div>
+
+<!-- Text overlay -->
+<div id="text-overlay">
+
+  <div class="stext left" id="t0">
+    <div class="stext-chip">Chambre · Visite guidée</div>
+    <h2>Bienvenue<br>dans votre<br><em>chambre idéale</em></h2>
+    <p>Scrollez pour vous promener dans un espace conçu par nos designers. Chaque recoin raconte une histoire de matières et de lumière.</p>
+  </div>
+
+  <div class="stext left" id="t1">
+    <div class="stext-chip">Le lit · Pièce maîtresse</div>
+    <h2>Un lit<br>comme un <em>refuge</em></h2>
+    <p>Structure en bois de noyer massif, sommier tapissier et literie hôtelière. La nuit commence ici.</p>
+    <ul class="stext-list">
+      <li>Cadre noyer — Ligne Roset</li>
+      <li>Matelas mémoire de forme — 160×200</li>
+      <li>Linge de lit lin lavé — Couleur chanvre</li>
+    </ul>
+  </div>
+
+  <div class="stext right" id="t2">
+    <div class="stext-chip">Tête de lit · Artisanat</div>
+    <h2>Le détail<br>qui <em>change tout</em></h2>
+    <p>Tête de lit capitonnée, réalisée à la main. Tissu bouclé crème, finitions laiton, hauteur 130 cm.</p>
+    <div class="prod-tag">Cassina · Sur mesure disponible</div>
+  </div>
+
+  <div class="stext lower" id="t3">
+    <div class="stext-chip">Chevet · Accessoires</div>
+    <h2><em>Chaque nuit,</em><br>un rituel</h2>
+    <p>Table de chevet en chêne fumé avec tiroir en cuir. Lampe Tolomeo Mini d'Artemide — lumière précise et chaude.</p>
+    <ul class="stext-list">
+      <li>Chevet chêne fumé — Porro</li>
+      <li>Lampe Tolomeo Mini — Artemide</li>
+      <li>Vase soliflore — Alessi</li>
+    </ul>
+  </div>
+
+  <div class="stext right" id="t4">
+    <div class="stext-chip">Dressing · Organisation</div>
+    <h2>L'élégance<br>du <em>rangement</em></h2>
+    <p>Armoire sur mesure en laqué mat profond, poignées en laiton brossé. L'intérieur est aussi soigné que l'extérieur.</p>
+    <div class="prod-tag">Ligne Roset · Disponible en 6 coloris</div>
+  </div>
+
+  <div class="stext lower" id="t5">
+    <div class="stext-chip">Coin salon · Détente</div>
+    <h2>Un espace<br>pour <em>s'évader</em></h2>
+    <p>Fauteuil de lecture Eames en cuir naturel, table d'appoint en laiton. L'angle parfait pour un livre et une tasse de thé.</p>
+    <ul class="stext-list">
+      <li>Fauteuil Eames Lounge — Vitra</li>
+      <li>Table d'appoint — Knoll</li>
+      <li>Lampadaire Arco — Flos</li>
+    </ul>
+  </div>
+
+  <div class="stext center" id="t6">
+    <div class="stext-chip">Lumières · Ambiance</div>
+    <h2>La <em>lumière</em><br>sculpte l'espace</h2>
+    <p>Suspension Foscarini au-dessus du lit, appliques laitonnées sur les côtés. Variation de 0 à 100% avec un seul geste.</p>
+    <div class="prod-tag">Foscarini · Collection Lumiere</div>
+  </div>
+
+  <div class="stext lower-r" id="t7">
+    <div class="stext-chip">Vue d'ensemble · Harmonie</div>
+    <h2>Une chambre<br>qui vous <em>ressemble</em></h2>
+    <p>Chaque pièce a été sélectionnée pour sa cohérence. Noyer, lin, laiton et vert mousse — une palette intemporelle.</p>
+    <ul class="stext-list">
+      <li>Parquet chêne huilé — 14mm</li>
+      <li>Peinture mate — Farrow &amp; Ball</li>
+      <li>Tapis laine tissé — nattiot</li>
+    </ul>
+  </div>
+
+</div>
+
+<!-- 3D Canvas -->
+<div id="scroll-container">
+  <div id="scene-wrapper">
+    <canvas id="c"></canvas>
+  </div>
+</div>
+
+<!-- CTA -->
+<section id="cta">
+  <div class="cta-inner">
+    <div class="cta-eyebrow">Passez à l'action</div>
+    <h2>Créez <em>votre</em><br>chambre idéale</h2>
+    <p>Consultation design gratuite dans notre showroom à Nevers. Nos experts vous accompagnent de l'inspiration à la livraison.</p>
+    <div class="btns">
+      <a href="index.html#devis" class="btn-p">Demander un devis</a>
+      <a href="index.html#gallery" class="btn-o">Voir toutes les pièces</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="fl">le petit magasin</div>
+  <span>© 2026 le petit magasin — Nevers, France</span>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ════════════════════════════════════════════════════════
+   LE PETIT MAGASIN — CHAMBRE 3D v2
+   8 checkpoints, full room detail, clean UI
+════════════════════════════════════════════════════════ */
+
+// ── Cursor
+const cur  = document.getElementById('cur');
+const cur2 = document.getElementById('cur2');
+let mx=window.innerWidth/2, my=window.innerHeight/2;
+let cx=mx,cy=my;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY});
+(function tickCursor(){
+  cx+=(mx-cx)*.18; cy+=(my-cy)*.18;
+  cur.style.left=mx+'px'; cur.style.top=my+'px';
+  cur2.style.left=cx+'px'; cur2.style.top=cy+'px';
+  requestAnimationFrame(tickCursor);
+})();
+
+// ── Loader
+const lbar=document.getElementById('lbar');
+const lpct=document.getElementById('lpct');
+const loader=document.getElementById('loader');
+let loadPct=0;
+const loadInt=setInterval(()=>{
+  loadPct+=Math.random()*8+3;
+  if(loadPct>=100){loadPct=100;clearInterval(loadInt);setTimeout(()=>loader.classList.add('out'),400)}
+  lbar.style.width=loadPct+'%';
+  lpct.textContent=Math.floor(loadPct)+'%';
+},60);
+
+// ── Three.js setup
+const canvas=document.getElementById('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.1;
+renderer.setClearColor(0x080808);
+
+const scene=new THREE.Scene();
+scene.fog=new THREE.FogExp2(0x080808,.032);
+
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.05,60);
+camera.position.set(0,1.65,7.5);
+camera.lookAt(0,1.4,0);
+
+function resize(){
+  renderer.setSize(innerWidth,innerHeight);
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+}
+resize();
+window.addEventListener('resize',resize);
+
+// ── Materials helper
+const mat=(c,r=.8,m=0,extra={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...extra});
+
+// ── Colors
+const C={
+  WALL:     0x141414,
+  WALL_ACC: 0x1a1a1a,
+  FLOOR:    0x2a2318,
+  FLOOR2:   0x1e1a12,
+  CEIL:     0x0e0e0e,
+  WALNUT:   0x3d2e22,
+  WALNUT2:  0x4e3a2a,
+  OAK:      0x6b5140,
+  LINEN:    0xcfcabb,
+  CREAM:    0xe8e2d4,
+  BOUCLÉ:   0xd4cfc4,
+  LAITON:   0xb8935a,
+  BRASS:    0xc8a050,
+  BLACK:    0x0e0e0f,
+  CHARCOAL: 0x1c1c1e,
+  LIME:     0xa8c83e,
+  DEEP_GRN: 0x2a3d1a,
+  LEATHER:  0x5c3e28,
+  LEATHER2: 0x7a4a2a,
+  WARM_WH:  0xfff5e0,
+  IVORY:    0xf0ead8,
+  GREY:     0x2a2a2a,
+  GLASS:    0x8899aa,
+};
+
+const G = new THREE.Group();
+scene.add(G);
+
+/* ─────────────────────────────────
+   ROOM SHELL
+───────────────────────────────── */
+// Floor — parquet
+const floorMat = mat(C.FLOOR,.92,0);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(14,16),floorMat);
+floor.rotation.x=-Math.PI/2; floor.receiveShadow=true;
+G.add(floor);
+// Parquet planks
+for(let i=-6.5;i<=6.5;i+=.45){
+  const plk=new THREE.Mesh(new THREE.BoxGeometry(.02,.001,16),mat(C.FLOOR2,.95));
+  plk.position.set(i,.001,0); G.add(plk);
+}
+// Subtle sheen strips (alternate planks)
+for(let i=-6.5;i<=6.5;i+=.9){
+  const s=new THREE.Mesh(new THREE.PlaneGeometry(.43,16),mat(C.FLOOR,.7,.05,{transparent:true,opacity:.3}));
+  s.rotation.x=-Math.PI/2; s.position.set(i,.002,0); G.add(s);
+}
+
+// Back wall
+const wallB=new THREE.Mesh(new THREE.BoxGeometry(14,7,.12),mat(C.WALL,.95));
+wallB.position.set(0,3.5,-5.5); wallB.receiveShadow=true; G.add(wallB);
+// Accent panel behind bed
+const accPanel=new THREE.Mesh(new THREE.BoxGeometry(4.5,3.5,.04),mat(C.WALL_ACC,.9));
+accPanel.position.set(0,2.7,-5.48); G.add(accPanel);
+// Lime pin stripe on wall
+const stripe=new THREE.Mesh(new THREE.BoxGeometry(.04,7,.02),mat(C.LIME,.4,.1));
+stripe.position.set(-2.8,3.5,-5.49); G.add(stripe);
+
+// Left wall
+const wallL=new THREE.Mesh(new THREE.BoxGeometry(.12,7,16),mat(C.WALL,.95));
+wallL.position.set(-5.8,3.5,0); wallL.receiveShadow=true; G.add(wallL);
+// Right wall
+const wallR=new THREE.Mesh(new THREE.BoxGeometry(.12,7,16),mat(C.WALL,.95));
+wallR.position.set(5.8,3.5,0); G.add(wallR);
+// Ceiling
+const ceil=new THREE.Mesh(new THREE.PlaneGeometry(14,16),mat(C.CEIL,.98));
+ceil.rotation.x=Math.PI/2; ceil.position.y=7; G.add(ceil);
+// Cornice
+const cornice=new THREE.Mesh(new THREE.BoxGeometry(14,.1,.1),mat(C.CHARCOAL,.7));
+cornice.position.set(0,6.95,-5.5); G.add(cornice);
+// Baseboard back
+const base=new THREE.Mesh(new THREE.BoxGeometry(14,.14,.08),mat(C.BLACK,.8));
+base.position.set(0,.07,-5.47); G.add(base);
+// Baseboard left
+const baseL=new THREE.Mesh(new THREE.BoxGeometry(.08,.14,16),mat(C.BLACK,.8));
+baseL.position.set(-5.77,.07,0); G.add(baseL);
+
+/* ─────────────────────────────────
+   BED (detailed)
+───────────────────────────────── */
+function buildBed(){
+  const g=new THREE.Group();
+
+  // Legs (turned, tapered)
+  [[-1.7,-1.05],[1.7,-1.05],[-1.7,1.0],[1.7,1.0]].forEach(([x,z])=>{
+    const leg=new THREE.Mesh(new THREE.CylinderGeometry(.045,.06,.22,10),mat(C.WALNUT,.5));
+    leg.position.set(x,.11,z); g.add(leg);
+    // foot disc
+    const fd=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.02,10),mat(C.BRASS,.2,.8));
+    fd.position.set(x,.01,z); g.add(fd);
+  });
+
+  // Bed frame
+  const frame=new THREE.Mesh(new THREE.BoxGeometry(3.5,.2,2.15),mat(C.WALNUT,.55));
+  frame.position.set(0,.32,0); g.add(frame);
+  // Side rails
+  const railMat=mat(C.WALNUT2,.5);
+  [-1.7,1.7].forEach(x=>{
+    const r=new THREE.Mesh(new THREE.BoxGeometry(.08,.18,2.15),railMat);
+    r.position.set(x,.32,0); g.add(r);
+  });
+
+  // Slats (visual)
+  for(let z=-0.9;z<=0.9;z+=.22){
+    const s=new THREE.Mesh(new THREE.BoxGeometry(3.4,.03,.07),mat(C.OAK,.8));
+    s.position.set(0,.43,z); g.add(s);
+  }
+
+  // Mattress
+  const mtt=new THREE.Mesh(new THREE.BoxGeometry(3.38,.28,2.12),mat(C.IVORY,.9));
+  mtt.position.set(0,.58,0); g.add(mtt);
+  // Mattress piping
+  const pipe=new THREE.Mesh(new THREE.BoxGeometry(3.39,.01,2.13),mat(C.LINEN,.7));
+  pipe.position.set(0,.73,0); g.add(pipe);
+
+  // Bottom sheet (fitted)
+  const sheet=new THREE.Mesh(new THREE.BoxGeometry(3.3,.04,2.08),mat(C.LINEN,.9));
+  sheet.position.set(0,.74,0); g.add(sheet);
+
+  // Duvet — main body
+  const duvet=new THREE.Mesh(new THREE.BoxGeometry(3.28,.22,1.55),mat(C.CREAM,.95));
+  duvet.position.set(0,.88,-.22); g.add(duvet);
+  // Duvet edge fold
+  const fold=new THREE.Mesh(new THREE.BoxGeometry(3.28,.06,.35),mat(C.CREAM,.9));
+  fold.position.set(0,.89,.55); fold.rotation.x=-.08; g.add(fold);
+  // Duvet stitching lines
+  for(let z=-.85;z<=.55;z+=.28){
+    const st=new THREE.Mesh(new THREE.BoxGeometry(3.28,.001,.01),mat(C.IVORY,.6));
+    st.position.set(0,1.0,z); g.add(st);
+  }
+  for(let x=-1.4;x<=1.4;x+=.56){
+    const st=new THREE.Mesh(new THREE.BoxGeometry(.01,.001,1.55),mat(C.IVORY,.6));
+    st.position.set(x,1.0,-.22); g.add(st);
+  }
+
+  // Throw blanket (lime green accent)
+  const throwG=new THREE.Group();
+  const tw=new THREE.Mesh(new THREE.BoxGeometry(2.0,.06,.8),mat(C.LIME,.85));
+  tw.position.set(0,0,0); throwG.add(tw);
+  // Fringe suggestion
+  for(let x=-0.9;x<=0.9;x+=.12){
+    const fr=new THREE.Mesh(new THREE.BoxGeometry(.02,.01,.08),mat(C.LIME,.9));
+    fr.position.set(x,.02,-.44); throwG.add(fr);
+  }
+  throwG.position.set(.1,1.01,.42); g.add(throwG);
+
+  // Pillows (2 large + 2 decorative)
+  [-0.85,.85].forEach(x=>{
+    const p=new THREE.Mesh(new THREE.BoxGeometry(.85,.18,.58),mat(C.BOUCLÉ,.9));
+    p.position.set(x,.97,-.72); g.add(p);
+    // Pillow piping
+    const pp=new THREE.Mesh(new THREE.BoxGeometry(.87,.01,.60),mat(C.LINEN,.8));
+    pp.position.set(x,1.065,-.72); g.add(pp);
+  });
+  // Deco pillows
+  [-.3,.3].forEach(x=>{
+    const dp=new THREE.Mesh(new THREE.BoxGeometry(.42,.3,.12),mat(C.DEEP_GRN,.8));
+    dp.position.set(x,1.04,-.5); g.add(dp);
+    // Piping edge
+    const dpe=new THREE.Mesh(new THREE.BoxGeometry(.44,.005,.14),mat(C.LIME,.4,.1));
+    dpe.position.set(x,1.19,-.5); g.add(dpe);
+  });
+
+  // Headboard (tufted)
+  const hb=new THREE.Mesh(new THREE.BoxGeometry(3.5,1.5,.22),mat(C.CHARCOAL,.45));
+  hb.position.set(0,1.72,-1.08); g.add(hb);
+  // Headboard frame top
+  const hbTop=new THREE.Mesh(new THREE.BoxGeometry(3.52,.06,.24),mat(C.LAITON,.2,.8));
+  hbTop.position.set(0,2.48,-1.08); g.add(hbTop);
+  // Tufting buttons (4×3 grid)
+  for(let xi=-1;xi<=1;xi++){
+    for(let yi=0;yi<=2;yi++){
+      const btn=new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),mat(C.GREY,.3));
+      btn.position.set(xi*.85,1.0+yi*.42,-.97); g.add(btn);
+      // Dimple
+      const dim=new THREE.Mesh(new THREE.CircleGeometry(.035,8),mat(C.BLACK,.2));
+      dim.rotation.y=Math.PI; dim.position.set(xi*.85,1.0+yi*.42,-.96); g.add(dim);
+    }
+  }
+  // Vertical stitch lines on headboard
+  for(let xi=-1;xi<=1;xi++){
+    const st=new THREE.Mesh(new THREE.BoxGeometry(.008,1.5,.01),mat(C.CHARCOAL,.3,0,{transparent:true,opacity:.4}));
+    st.position.set(xi*.42,1.72,-.97); g.add(st);
+  }
+
+  return g;
+}
+const bed=buildBed();
+bed.position.set(0,.12,-3.8);
+G.add(bed);
+
+/* ─────────────────────────────────
+   NIGHTSTANDS (detailed)
+───────────────────────────────── */
+function buildNightstand(side){
+  const g=new THREE.Group();
+
+  // Body
+  const body=new THREE.Mesh(new THREE.BoxGeometry(.6,.55,.5),mat(C.WALNUT,.5));
+  body.position.set(0,.275,0); g.add(body);
+  // Top surface (slightly different tone)
+  const top=new THREE.Mesh(new THREE.BoxGeometry(.62,.02,.52),mat(C.OAK,.4,.1));
+  top.position.set(0,.565,0); g.add(top);
+  // Drawer face
+  const dFace=new THREE.Mesh(new THREE.BoxGeometry(.58,.26,.02),mat(C.WALNUT2,.45));
+  dFace.position.set(0,.195,.265); g.add(dFace);
+  // Drawer gap
+  const gap=new THREE.Mesh(new THREE.BoxGeometry(.58,.008,.02),mat(C.BLACK,.9));
+  gap.position.set(0,.33,.265); g.add(gap);
+  // Handle
+  const hb=new THREE.Mesh(new THREE.CylinderGeometry(.007,.007,.22,8),mat(C.BRASS,.15,.9));
+  hb.rotation.z=Math.PI/2; hb.position.set(0,.195,.278); g.add(hb);
+  // Handle ends
+  [-0.1,.1].forEach(x=>{
+    const he=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.025,8),mat(C.BRASS,.15,.9));
+    he.position.set(x,.195,.272); g.add(he);
+  });
+  // Legs
+  [[-0.25,-.22],[.25,-.22],[-.25,.22],[.25,.22]].forEach(([x,z])=>{
+    const l=new THREE.Mesh(new THREE.CylinderGeometry(.025,.03,.08,8),mat(C.BRASS,.2,.8));
+    l.position.set(x,.04,z); g.add(l);
+  });
+
+  // Lamp (Tolomeo-style)
+  const lBase=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,.03,12),mat(C.BRASS,.15,.85));
+  lBase.position.set(0,.61,0); g.add(lBase);
+  // Lamp stem
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.01,.01,.38,8),mat(C.LAITON,.2,.8));
+  stem.position.set(0,.82,0); g.add(stem);
+  // Shade
+  const shadeMat=new THREE.MeshStandardMaterial({color:0xffeedd,roughness:.2,metalness:.6,side:THREE.DoubleSide});
+  const shade=new THREE.Mesh(new THREE.ConeGeometry(.16,.2,12,1,true),shadeMat);
+  shade.position.set(0,1.11,0); shade.rotation.x=Math.PI; g.add(shade);
+  // Shade inner glow
+  const inner=new THREE.Mesh(new THREE.ConeGeometry(.14,.18,12,1,true),new THREE.MeshStandardMaterial({color:0xfffbe0,roughness:.1,emissive:0xffcc77,emissiveIntensity:.8,transparent:true,opacity:.9,side:THREE.BackSide}));
+  inner.position.set(0,1.11,0); inner.rotation.x=Math.PI; g.add(inner);
+  // Bulb glow disc
+  const glow=new THREE.Mesh(new THREE.CircleGeometry(.05,12),new THREE.MeshBasicMaterial({color:0xffffcc,transparent:true,opacity:.95}));
+  glow.position.set(0,1.01,0); glow.rotation.x=-Math.PI/2; g.add(glow);
+
+  // Objects on top
+  if(side===1){
+    // Book stack
+    const b1=new THREE.Mesh(new THREE.BoxGeometry(.24,.04,.18),mat(0x2d3a4a,.7));
+    b1.position.set(-.15,.585,.08); b1.rotation.y=.15; g.add(b1);
+    const b2=new THREE.Mesh(new THREE.BoxGeometry(.22,.04,.17),mat(0x4a2d3a,.7));
+    b2.position.set(-.15,.625,.08); b2.rotation.y=.25; g.add(b2);
+    // Page edges
+    const pe=new THREE.Mesh(new THREE.BoxGeometry(.23,.03,.01),mat(0xf0e8d0,.9));
+    pe.position.set(-.15,.625,.17); g.add(pe);
+  } else {
+    // Phone / small object
+    const ph=new THREE.Mesh(new THREE.BoxGeometry(.08,.008,.16),mat(C.BLACK,.1,.8));
+    ph.position.set(.18,.58,0); g.add(ph);
+    // Screen
+    const sc=new THREE.Mesh(new THREE.PlaneGeometry(.07,.14),new THREE.MeshBasicMaterial({color:0x1a1a2e,transparent:true,opacity:.8}));
+    sc.rotation.x=-Math.PI/2; sc.position.set(.18,.59,0); g.add(sc);
+    // Small candle
+    const cv=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.07,12),mat(0xeee8d5,.9));
+    cv.position.set(-.12,.6,-.05); g.add(cv);
+    const cflame=new THREE.Mesh(new THREE.SphereGeometry(.008,6,6),new THREE.MeshBasicMaterial({color:0xffaa33}));
+    cflame.position.set(-.12,.64,-.05); g.add(cflame);
+  }
+
+  return g;
+}
+const ns1=buildNightstand(-1); ns1.position.set(-2.25,.1,-4.3); G.add(ns1);
+const ns2=buildNightstand(1);  ns2.position.set(2.25,.1,-4.3); G.add(ns2);
+
+/* ─────────────────────────────────
+   WARDROBE / DRESSING (detailed)
+───────────────────────────────── */
+function buildWardrobe(){
+  const g=new THREE.Group();
+
+  // Carcass
+  const body=new THREE.Mesh(new THREE.BoxGeometry(2.4,2.8,.7),mat(C.BLACK,.4));
+  body.position.set(0,1.4,0); g.add(body);
+  // Top cap
+  const tcap=new THREE.Mesh(new THREE.BoxGeometry(2.44,.04,.72),mat(C.CHARCOAL,.3,.1));
+  tcap.position.set(0,2.82,0); g.add(tcap);
+  // Base kick
+  const kick=new THREE.Mesh(new THREE.BoxGeometry(2.4,.08,.72),mat(C.BLACK,.8));
+  kick.position.set(0,.04,0); g.add(kick);
+  // 3 panels (doors)
+  for(let i=-1;i<=1;i++){
+    const door=new THREE.Mesh(new THREE.BoxGeometry(.78,2.72,.04),mat(0x0f0f0f,.2,.05));
+    door.position.set(i*.8,1.4,.37); g.add(door);
+    // Inset panel on door
+    const ins=new THREE.Mesh(new THREE.BoxGeometry(.68,1.2,.02),mat(0x141414,.15));
+    ins.position.set(i*.8,1.65,.39); g.add(ins);
+    // Lime accent line on inset
+    const acc=new THREE.Mesh(new THREE.BoxGeometry(.01,1.22,.005),mat(C.LIME,.3,.2));
+    acc.position.set(i*.8+.345,1.65,.395); g.add(acc);
+    // Handle
+    const hnd=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.16,8),mat(C.BRASS,.1,.9));
+    hnd.position.set(i*.8+(i===0?0:i>0?-.22:.22),1.4,.4); g.add(hnd);
+    // Handle ends
+    [-0.07,.07].forEach(dy=>{
+      const he=new THREE.Mesh(new THREE.SphereGeometry(.013,8,8),mat(C.BRASS,.1,.9));
+      he.position.set(i*.8+(i===0?0:i>0?-.22:.22),1.4+dy,.395); g.add(he);
+    });
+  }
+  // Gap lines between doors
+  [-0.4,.4].forEach(x=>{
+    const gl=new THREE.Mesh(new THREE.BoxGeometry(.015,2.8,.01),mat(C.BLACK,.9));
+    gl.position.set(x,1.4,.385); g.add(gl);
+  });
+
+  return g;
+}
+const wrd=buildWardrobe();
+wrd.position.set(4.8,.08,-4.0);
+wrd.rotation.y=Math.PI/2;
+G.add(wrd);
+
+/* ─────────────────────────────────
+   LOUNGE CHAIR — Eames style (detailed)
+───────────────────────────────── */
+function buildEames(){
+  const g=new THREE.Group();
+
+  // Base star (5-point)
+  for(let i=0;i<5;i++){
+    const a=i/5*Math.PI*2;
+    const arm=new THREE.Mesh(new THREE.BoxGeometry(.06,.04,.38),mat(C.BLACK,.3,.8));
+    arm.position.set(Math.sin(a)*.2,0,Math.cos(a)*.2);
+    arm.rotation.y=a; g.add(arm);
+    const wh=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.04,10),mat(C.BLACK,.4,.5));
+    wh.position.set(Math.sin(a)*.38,.02,Math.cos(a)*.38); g.add(wh);
+  }
+  // Center hub
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.12,12),mat(C.BLACK,.3,.8));
+  hub.position.y=.06; g.add(hub);
+  // Stem
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.03,.04,.45,10),mat(C.LAITON,.2,.7));
+  stem.position.y=.29; g.add(stem);
+  // Seat pan
+  const seat=new THREE.Mesh(new THREE.BoxGeometry(.85,.1,.75),mat(C.WALNUT,.35,.1));
+  seat.position.y=.6; g.add(seat);
+  // Seat cushion
+  const sc=new THREE.Mesh(new THREE.BoxGeometry(.8,.12,.7),mat(C.LEATHER,.4));
+  sc.position.y=.71; g.add(sc);
+  // Backrest
+  const back=new THREE.Mesh(new THREE.BoxGeometry(.8,.08,.65),mat(C.WALNUT,.35,.1));
+  back.position.set(0,.97,-.08); back.rotation.x=-.3; g.add(back);
+  const bc=new THREE.Mesh(new THREE.BoxGeometry(.75,.1,.6),mat(C.LEATHER,.4));
+  bc.position.set(0,1.07,-.14); bc.rotation.x=-.3; g.add(bc);
+  // Headrest
+  const hr=new THREE.Mesh(new THREE.BoxGeometry(.55,.09,.35),mat(C.WALNUT,.35));
+  hr.position.set(0,1.35,-.28); hr.rotation.x=-.5; g.add(hr);
+  const hrc=new THREE.Mesh(new THREE.BoxGeometry(.5,.1,.3),mat(C.LEATHER,.4));
+  hrc.position.set(0,1.44,-.34); hrc.rotation.x=-.5; g.add(hrc);
+  // Armrests
+  [-0.42,.42].forEach(x=>{
+    const arm=new THREE.Mesh(new THREE.BoxGeometry(.06,.55,.06),mat(C.LAITON,.2,.7));
+    arm.position.set(x,.85,.18); g.add(arm);
+    const ar=new THREE.Mesh(new THREE.BoxGeometry(.07,.04,.65),mat(C.WALNUT,.35));
+    ar.position.set(x,.97,-.06); ar.rotation.x=-.15; g.add(ar);
+  });
+  // Ottoman
+  const ott=new THREE.Mesh(new THREE.BoxGeometry(.65,.28,.6),mat(C.LEATHER,.4));
+  ott.position.set(.9,.22,.35); g.add(ott);
+  const ottBase=new THREE.Mesh(new THREE.BoxGeometry(.68,.06,.62),mat(C.WALNUT,.35));
+  ottBase.position.set(.9,.08,.35); g.add(ottBase);
+  // Ottoman legs
+  [[.3,-.28],[-.3,-.28],[.3,.28],[-.3,.28]].forEach(([dx,dz])=>{
+    const l=new THREE.Mesh(new THREE.CylinderGeometry(.025,.03,.08,8),mat(C.BLACK,.3,.8));
+    l.position.set(.9+dx,.04,.35+dz); g.add(l);
+  });
+
+  return g;
+}
+const eames=buildEames();
+eames.position.set(3.8,.08,0.8);
+eames.rotation.y=-2.2;
+G.add(eames);
+
+/* ─────────────────────────────────
+   SIDE TABLE (Knoll-style)
+───────────────────────────────── */
+const stTop=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.025,24),mat(C.OAK,.4,.15));
+stTop.position.set(3.5,.7,.2); G.add(stTop);
+// Stem
+const stStem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.06,.7,12),mat(C.BRASS,.15,.8));
+stStem.position.set(3.5,.35,.2); G.add(stStem);
+// Base disc
+const stBase=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.02,24),mat(C.BRASS,.15,.8));
+stBase.position.set(3.5,.01,.2); G.add(stBase);
+// Items on table
+const cup=new THREE.Mesh(new THREE.CylinderGeometry(.045,.04,.1,12),mat(C.IVORY,.7));
+cup.position.set(3.5,.76,.2); G.add(cup);
+const saucer=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.015,16),mat(C.IVORY,.7));
+saucer.position.set(3.5,.73,.2); G.add(saucer);
+
+/* ─────────────────────────────────
+   FLOOR LAMP (Arco-style)
+───────────────────────────────── */
+function buildArco(){
+  const g=new THREE.Group();
+  // Base marble
+  const base=new THREE.Mesh(new THREE.BoxGeometry(.5,.12,.5),mat(0x888880,.3,.1));
+  base.position.y=.06; g.add(base);
+  // Marble veins
+  const vein=new THREE.Mesh(new THREE.BoxGeometry(.5,.001,.05),mat(0x999990,.2));
+  vein.position.set(.1,.13,.05); vein.rotation.z=.3; g.add(vein);
+  // Arch pole
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.018,.02,2.1,10),mat(C.LAITON,.15,.85));
+  pole.position.set(0,1.17,0); g.add(pole);
+  // Arc arm
+  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.014,.016,1.4,10),mat(C.LAITON,.15,.85));
+  arm.position.set(.55,2.25,0); arm.rotation.z=Math.PI/2-.5; g.add(arm);
+  // Shade
+  const shade=new THREE.Mesh(new THREE.CylinderGeometry(.28,.18,.35,16,1,true),mat(0xf0e8e0,.2,.6,{side:THREE.DoubleSide}));
+  shade.position.set(1.0,2.28,0); g.add(shade);
+  const shadeCap=new THREE.Mesh(new THREE.CircleGeometry(.28,16),mat(0xf0e8e0,.2,.5));
+  shadeCap.rotation.x=-Math.PI/2; shadeCap.position.set(1.0,2.45,0); g.add(shadeCap);
+  const shadeInner=new THREE.Mesh(new THREE.CylinderGeometry(.27,.17,.33,16,1,true),new THREE.MeshStandardMaterial({color:0xfffbe0,roughness:.1,emissive:0xffdd99,emissiveIntensity:.5,transparent:true,opacity:.7,side:THREE.BackSide}));
+  shadeInner.position.set(1.0,2.28,0); g.add(shadeInner);
+  return g;
+}
+const arco=buildArco();
+arco.position.set(2.4,.08,1.8);
+arco.rotation.y=Math.PI*.85;
+G.add(arco);
+
+/* ─────────────────────────────────
+   RUG (detailed)
+───────────────────────────────── */
+const rugBorder=new THREE.Mesh(new THREE.PlaneGeometry(4.2,2.8),mat(C.LIME,.95));
+rugBorder.rotation.x=-Math.PI/2; rugBorder.position.set(0,.008,-2.5); G.add(rugBorder);
+const rugMain=new THREE.Mesh(new THREE.PlaneGeometry(4.0,2.6),mat(0x1c1a14,.95));
+rugMain.rotation.x=-Math.PI/2; rugMain.position.set(0,.01,-2.5); G.add(rugMain);
+// Rug pattern lines
+for(let z=-1.1;z<=1.1;z+=.55){
+  const rl=new THREE.Mesh(new THREE.PlaneGeometry(3.8,.015),mat(0x2a2820,.9));
+  rl.rotation.x=-Math.PI/2; rl.position.set(0,.011,z-2.5); G.add(rl);
+}
+// Fringe
+for(let x=-1.95;x<=1.95;x+=.12){
+  const fr=new THREE.Mesh(new THREE.BoxGeometry(.02,.001,.12),mat(C.LINEN,.9));
+  fr.rotation.x=-Math.PI/2; fr.position.set(x,.011,-3.88); G.add(fr);
+  const fr2=new THREE.Mesh(new THREE.BoxGeometry(.02,.001,.12),mat(C.LINEN,.9));
+  fr2.rotation.x=-Math.PI/2; fr2.position.set(x,.011,-1.12); G.add(fr2);
+}
+
+/* ─────────────────────────────────
+   WALL ART (2 pieces)
+───────────────────────────────── */
+// Main painting
+const artFrame=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.1,.06),mat(C.BRASS,.2,.7));
+artFrame.position.set(-3.5,3.2,-5.48); G.add(artFrame);
+const artCanvas=new THREE.Mesh(new THREE.BoxGeometry(1.44,.95,.03),mat(0x0e0e14,.5));
+artCanvas.position.set(-3.5,3.2,-5.46); G.add(artCanvas);
+// Abstract strokes
+[[.3,0,C.LIME,0],[-.2,.1,0xb09060,.2],[.0,-.12,0x3a4a5a,.1]].forEach(([x,y,c,rz])=>{
+  const s=new THREE.Mesh(new THREE.BoxGeometry(.55,.05,.01),mat(c,.3));
+  s.position.set(-3.5+x,3.15+y,-5.43); s.rotation.z=rz; G.add(s);
+});
+// Photo frame (small)
+const ph2F=new THREE.Mesh(new THREE.BoxGeometry(.5,.65,.04),mat(C.BRASS,.2,.7));
+ph2F.position.set(-4.5,2.7,-5.48); G.add(ph2F);
+const ph2C=new THREE.Mesh(new THREE.BoxGeometry(.42,.57,.02),mat(0x1a1a22,.4));
+ph2C.position.set(-4.5,2.7,-5.46); G.add(ph2C);
+
+/* ─────────────────────────────────
+   CURTAINS (detailed)
+───────────────────────────────── */
+// Curtain rod
+const rod=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,4.5,12),mat(C.BRASS,.1,.9));
+rod.rotation.z=Math.PI/2; rod.position.set(-.2,5.0,-5.48); G.add(rod);
+// Rod end caps
+[-2.45,2.05].forEach(x=>{
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(.03,10,10),mat(C.BRASS,.1,.9));
+  cap.position.set(x,5.0,-5.48); G.add(cap);
+});
+// Curtain panels with pleats
+function buildCurtain(xBase, dir){
+  const g=new THREE.Group();
+  const W=1.0, H=4.8, segs=8;
+  const geo=new THREE.PlaneGeometry(W,H,segs,20);
+  const pos=geo.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i), y=pos.getY(i);
+    const wave=Math.sin(x*Math.PI*4+dir)*0.07*(1-(y/H+.5)*.4);
+    pos.setZ(i,wave);
+  }
+  pos.needsUpdate=true; geo.computeVertexNormals();
+  const curtain=new THREE.Mesh(geo,mat(0x0c0c0c,.95,0,{side:THREE.DoubleSide}));
+  curtain.position.set(xBase,3.2,-5.42); g.add(curtain);
+  // Rings
+  for(let ri=0;ri<5;ri++){
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.025,.006,6,12),mat(C.BRASS,.1,.9));
+    ring.position.set(xBase-W/2+ri*(W/4),4.92,-5.44); g.add(ring);
+  }
+  return g;
+}
+G.add(buildCurtain(-2.0, 1));
+G.add(buildCurtain( 1.6,-1));
+
+// Window (between curtains)
+const winBg=new THREE.Mesh(new THREE.BoxGeometry(2.8,3.6,.05),new THREE.MeshStandardMaterial({color:0x05050f,roughness:1,emissive:0x050510,emissiveIntensity:.2}));
+winBg.position.set(-.2,3.2,-5.52); G.add(winBg);
+// Window frame
+const winF=new THREE.Mesh(new THREE.BoxGeometry(2.85,3.65,.04),mat(C.CHARCOAL,.5));
+winF.position.set(-.2,3.2,-5.55); G.add(winF);
+// Cross bar
+const winH=new THREE.Mesh(new THREE.BoxGeometry(2.82,.04,.02),mat(C.CHARCOAL,.5));
+winH.position.set(-.2,3.2,-5.5); G.add(winH);
+const winV=new THREE.Mesh(new THREE.BoxGeometry(.04,3.62,.02),mat(C.CHARCOAL,.5));
+winV.position.set(-.2,3.2,-5.5); G.add(winV);
+// Moonlight through window
+const moon=new THREE.SpotLight(0x3344aa,.6,12,Math.PI/5,.5);
+moon.position.set(-.2,4.5,-5.0);
+moon.target.position.set(-.2,0,-1);
+scene.add(moon); scene.add(moon.target);
+
+/* ─────────────────────────────────
+   MIRROR (large, wall-mounted)
+───────────────────────────────── */
+const mirF=new THREE.Mesh(new THREE.BoxGeometry(.08,2.2,.08),mat(C.BRASS,.1,.9));
+mirF.position.set(5.78,2.4,-2.5); G.add(mirF);
+// Mirror glass
+const mirG=new THREE.Mesh(new THREE.BoxGeometry(.04,2.0,.6),new THREE.MeshStandardMaterial({color:0x7799bb,roughness:.05,metalness:.95}));
+mirG.rotation.y=Math.PI/2; mirG.position.set(5.75,2.4,-2.5); G.add(mirG);
+// Mirror frame surround
+const mirTop=new THREE.Mesh(new THREE.BoxGeometry(.08,.08,.65),mat(C.BRASS,.1,.9));
+mirTop.position.set(5.78,3.44,-2.5); G.add(mirTop);
+const mirBot=new THREE.Mesh(new THREE.BoxGeometry(.08,.08,.65),mat(C.BRASS,.1,.9));
+mirBot.position.set(5.78,1.38,-2.5); G.add(mirBot);
+
+/* ─────────────────────────────────
+   PENDANT LIGHTS
+───────────────────────────────── */
+function buildPendant(x,z,height=5.5){
+  const g=new THREE.Group();
+  // Cord
+  const cord=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,6.8-height,6),mat(C.BLACK,.8));
+  cord.position.set(x,(6.8+height)/2,z); G.add(cord);
+  // Canopy
+  const can=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.04,12),mat(C.BRASS,.1,.9));
+  can.position.set(x,6.78,z); G.add(can);
+  // Globe shade
+  const globe=new THREE.Mesh(new THREE.SphereGeometry(.22,16,16),new THREE.MeshStandardMaterial({color:0xfff8f0,roughness:.05,metalness:.0,transparent:true,opacity:.75,emissive:0xffcc88,emissiveIntensity:.3}));
+  globe.position.set(x,height,z); g.add(globe);
+  // Filament
+  const fil=new THREE.Mesh(new THREE.SphereGeometry(.04,8,8),new THREE.MeshBasicMaterial({color:0xffffaa}));
+  fil.position.set(x,height,z); G.add(fil);
+  return g;
+}
+G.add(buildPendant(-0.3,-3.2,4.7));
+G.add(buildPendant( 0.5,-3.2,4.7));
+G.add(buildPendant(3.5,0.6,4.2)); // above chair area
+
+/* ─────────────────────────────────
+   DECORATIVE OBJECTS
+───────────────────────────────── */
+// Dresser / low credenza
+const cred=new THREE.Mesh(new THREE.BoxGeometry(1.8,.45,.5),mat(C.WALNUT,.5));
+cred.position.set(-4.0,.33,-1.5); G.add(cred);
+const credTop=new THREE.Mesh(new THREE.BoxGeometry(1.82,.03,.52),mat(C.OAK,.4,.1));
+credTop.position.set(-4.0,.585,-1.5); G.add(credTop);
+// Credenza legs
+[[-0.8,-.22],[.8,-.22],[-.8,.22],[.8,.22]].forEach(([x,z])=>{
+  const l=new THREE.Mesh(new THREE.CylinderGeometry(.025,.03,.1,8),mat(C.BRASS,.2,.8));
+  l.position.set(-4.0+x,.05,-1.5+z); G.add(l);
+});
+// Items on credenza: vase + books
+const vase=new THREE.Mesh(new THREE.CylinderGeometry(.06,.04,.28,12),mat(0x3a3040,.4));
+vase.position.set(-3.3,.73,-1.5); G.add(vase);
+const vaseMouth=new THREE.Mesh(new THREE.CylinderGeometry(.08,.06,.04,12),mat(0x3a3040,.4));
+vaseMouth.position.set(-3.3,.88,-1.5); G.add(vaseMouth);
+// Stem in vase
+const vstm=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,.35,6),mat(C.DEEP_GRN,.7));
+vstm.position.set(-3.3,1.0,-1.5); G.add(vstm);
+const vflower=new THREE.Mesh(new THREE.SphereGeometry(.07,8,8),mat(C.LIME,.7));
+vflower.scale.y=1.3; vflower.position.set(-3.3,1.17,-1.5); G.add(vflower);
+// Books on credenza
+[[-.1,0xc03030],[.0,0x2c4a6a],[.1,0x4a3a22]].forEach(([x,c],i)=>{
+  const bk=new THREE.Mesh(new THREE.BoxGeometry(.05,.22,.18),mat(c,.7));
+  bk.position.set(-4.6+i*.06,.7,-1.5); bk.rotation.y=x; G.add(bk);
+});
+
+// Small plant on floor
+const plPot=new THREE.Mesh(new THREE.CylinderGeometry(.15,.12,.22,12),mat(0x8a7060,.8));
+plPot.position.set(-5.2,.11,1.5); G.add(plPot);
+for(let i=0;i<6;i++){
+  const a=i/6*Math.PI*2;
+  const lf=new THREE.Mesh(new THREE.BoxGeometry(.04,.3,.12),mat(C.DEEP_GRN,.8));
+  lf.position.set(-5.2+Math.sin(a)*.1,.45+i*.03,1.5+Math.cos(a)*.1);
+  lf.rotation.y=a; lf.rotation.z=Math.sin(a)*.4; G.add(lf);
+}
+
+/* ─────────────────────────────────
+   LIGHTING
+───────────────────────────────── */
+// Ambient base
+scene.add(new THREE.AmbientLight(0x0e1018,.8));
+
+// Key warm overhead
+const keyL=new THREE.PointLight(0xffcc88,2.0,14);
+keyL.position.set(0,5.8,-2.5);
+keyL.castShadow=true;
+keyL.shadow.mapSize.set(2048,2048);
+keyL.shadow.camera.near=0.1;
+keyL.shadow.camera.far=20;
+scene.add(keyL);
+
+// Nightstand lamps
+const nl1=new THREE.PointLight(0xffddaa,1.4,4.5);
+nl1.position.set(-2.25,1.35,-4.3); scene.add(nl1);
+const nl2=new THREE.PointLight(0xffddaa,1.4,4.5);
+nl2.position.set(2.25,1.35,-4.3); scene.add(nl2);
+
+// Arco lamp
+const arcoL=new THREE.PointLight(0xfff5e0,1.0,6);
+arcoL.position.set(3.65,2.4,1.8); scene.add(arcoL);
+
+// Pendant lights
+const pend1=new THREE.PointLight(0xffeecc,.8,5);
+pend1.position.set(-.3,4.5,-3.2); scene.add(pend1);
+
+// Rim from window (cool moonlight)
+const rimL=new THREE.DirectionalLight(0x2233bb,.35);
+rimL.position.set(-.2,4,-5.4);
+rimL.target.position.set(0,1,0);
+scene.add(rimL); scene.add(rimL.target);
+
+// Fill left (bounce)
+const fillL=new THREE.PointLight(0x1a1a2a,.5,12);
+fillL.position.set(-5,3,2); scene.add(fillL);
+
+/* ════════════════════════════════════
+   CAMERA KEYFRAMES (8 stops)
+════════════════════════════════════ */
+const KF=[
+  // 0 — Wide establishing shot
+  {pos:[0,1.65,7.8],   look:[0,1.4,0]},
+  // 1 — Approach bed, slightly elevated
+  {pos:[-.5,1.5,1.5],  look:[0,.9,-3.8]},
+  // 2 — Headboard close-up (left angle)
+  {pos:[-2.0,1.55,-1.2], look:[-.2,1.7,-4.2]},
+  // 3 — Nightstand left, lamp detail
+  {pos:[-3.0,1.1,-2.2], look:[-2.25,.9,-4.3]},
+  // 4 — Drift right, wardrobe reveal
+  {pos:[1.8,1.5,-1.0],  look:[4.5,1.6,-4.0]},
+  // 5 — Eames chair corner
+  {pos:[2.0,1.4,2.2],   look:[3.6,.9,.6]},
+  // 6 — Look up at pendants / ceiling
+  {pos:[.2,1.3,-.5],    look:[.1,4.5,-3.0]},
+  // 7 — Final wide pull-back
+  {pos:[-.8,2.0,4.2],   look:[0,1.2,-2.0]},
+];
+
+function smoothstep(t){return t*t*(3-2*t)}
+function lerp3(a,b,t){return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]}
+function easeInOut(t){return t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2}
+
+const NUM_STEPS=KF.length;
+let activeStep=-1;
+
+const texts=Array.from({length:8},(_,i)=>document.getElementById('t'+i));
+const dots=document.querySelectorAll('.prog-dot');
+const connectors=document.querySelectorAll('.prog-connector');
+const progItems=document.querySelectorAll('.prog-item');
+const stepNum=document.getElementById('step-num');
+const shint=document.getElementById('shint');
+
+function setStep(s){
+  if(s===activeStep) return;
+  activeStep=s;
+  texts.forEach((t,i)=>{
+    if(!t) return;
+    if(i===s) t.classList.add('in');
+    else t.classList.remove('in');
+  });
+  dots.forEach((d,i)=>{
+    d.classList.toggle('act',i===s);
+  });
+  progItems.forEach((p,i)=>{
+    p.classList.toggle('act',i===s);
+  });
+  connectors.forEach((c,i)=>{
+    c.classList.toggle('act',i<s);
+  });
+  const n=String(s+1).padStart(2,'0');
+  stepNum.textContent=n;
+}
+
+/* ── Render loop ── */
+let time=0;
+function render(){
+  requestAnimationFrame(render);
+  time+=.003;
+
+  const sc=document.getElementById('scroll-container');
+  const maxScroll=sc.scrollHeight-window.innerHeight;
+  const sp=Math.max(0,Math.min(window.scrollY/maxScroll,1));
+
+  // Camera interpolation
+  const seg=(NUM_STEPS-1)*sp;
+  const idx=Math.min(Math.floor(seg),NUM_STEPS-2);
+  const t=easeInOut(seg-idx);
+  const pos=lerp3(KF[idx].pos,KF[idx+1].pos,t);
+  const look=lerp3(KF[idx].look,KF[idx+1].look,t);
+  camera.position.set(...pos);
+  camera.lookAt(...look);
+
+  // Lamp flicker
+  const flk=1+Math.sin(time*2.3)*.04+Math.sin(time*7.1)*.02;
+  nl1.intensity=1.4*flk; nl2.intensity=1.4*flk;
+  arcoL.intensity=1.0*(1+Math.sin(time*1.7)*.03);
+
+  // Step detection
+  const step=Math.min(Math.round(sp*(NUM_STEPS-1)),NUM_STEPS-1);
+  setStep(step);
+
+  shint.style.opacity=sp<.025?'1':'0';
+
+  renderer.render(scene,camera);
+}
+render();
+
+// Show first text on load
+setTimeout(()=>texts[0]&&texts[0].classList.add('in'),1200);
+</script>
+</body>
+</html>
